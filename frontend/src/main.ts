@@ -1,10 +1,11 @@
+import { AssistantWidget } from './assistant-widget';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { CanActivateFn, provideRouter, Router, RouterLink, RouterLinkActive, RouterOutlet, Routes } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AccountPage, CartPage, OrdersPage } from './client-pages';
-import { AssistantPage, CatalogPage, ProductPage } from './catalog-pages';
+import { CatalogPage, ProductPage } from './catalog-pages';
 import { AdminOrdersPage, AdminProductsPage } from './admin-pages';
 import { Cart, messageOf, Session } from './shop';
 
@@ -44,7 +45,7 @@ const routes: Routes = [
   { path: 'inscription', component: AccountPage, title: 'Inscription – Zoum Zoum Zen', data: { kind: 'register' } },
   { path: 'panier', component: CartPage, title: 'Panier – Zoum Zoum Zen' },
   { path: 'commandes', component: OrdersPage, title: 'Vos commandes – Zoum Zoum Zen', canActivate: [requiresLogin] },
-  { path: 'assistant', component: AssistantPage, title: 'Assistant – Zoum Zoum Zen' },
+  { path: 'assistant', redirectTo: '', pathMatch: 'full' },
   { path: 'admin', pathMatch: 'full', redirectTo: 'admin/produits' },
   { path: 'admin/produits', component: AdminProductsPage, title: 'Produits – Administration', canActivate: [requiresAdmin] },
   { path: 'admin/commandes', component: AdminOrdersPage, title: 'Commandes – Administration', canActivate: [requiresAdmin] },
@@ -53,7 +54,7 @@ const routes: Routes = [
 
 @Component({
   selector: 'shop-root',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AssistantWidget],
   template: `
     <a class="skip-link" href="#contenu">Accéder au contenu</a>
     <header class="site-header">
@@ -61,7 +62,6 @@ const routes: Routes = [
         <a routerLink="/" class="wordmark">Zoum Zoum <span>Zen</span></a>
         <nav class="main-nav" aria-label="Navigation principale">
           <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Boutique</a>
-          <a routerLink="/assistant" routerLinkActive="active" ariaCurrentWhenActive="page">Assistant</a>
           @if (session.user()) {
             <a routerLink="/commandes" routerLinkActive="active" ariaCurrentWhenActive="page">Commandes</a>
           }
@@ -86,9 +86,9 @@ const routes: Routes = [
     <footer class="site-footer">
       <div class="footer-inner">
         <a routerLink="/" class="wordmark">Zoum Zoum <span>Zen</span></a>
-        <a routerLink="/assistant">Une question sur nos produits ?</a>
       </div>
     </footer>
+    <shop-assistant />
   `,
 })
 class App {

@@ -201,9 +201,6 @@ textarea { resize: vertical; }
 .comment p { overflow-wrap: anywhere; white-space: pre-line; }
 .comment .button-row { margin-top: .55rem; }
 .comment-form { margin-top: 1.15rem; }
-.answer { border-radius: .85rem; border-left: 3px solid var(--green); padding: 1rem 1.2rem; background: #e9ede2; }
-.answer h2 { font-size: 1.5rem; margin-bottom: .5rem; }
-.answer p { white-space: pre-line; }
 
 .cart-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(240px, 1fr); align-items: start; gap: clamp(1rem, 3.5vw, 3rem); }
 .cart-line {
@@ -293,3 +290,83 @@ td:nth-child(2) { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .product-card .product-photo img { transition: none; }
 }
+
+.assistant-widget {
+  position: fixed;
+  z-index: 15;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .65rem;
+}
+
+.assistant-launcher {
+  min-height: 48px;
+  padding-inline: 1.15rem;
+  border-radius: 2rem;
+  box-shadow: 0 4px 16px #30382d30;
+}
+
+.assistant-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(390px, calc(100vw - 2rem));
+  max-height: min(480px, calc(100dvh - 5.5rem));
+  overflow: hidden;
+  border: 1px solid var(--stroke);
+  border-radius: 1.15rem;
+  background: var(--white);
+  box-shadow: 0 12px 36px #30382d26;
+}
+
+.assistant-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .65rem .85rem;
+  background: #e9ede2;
+}
+
+.assistant-heading h2 { margin: 0; font-size: 1.32rem; }
+
+.assistant-close {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  background: transparent;
+  font-size: 1.5rem;
+}
+
+.assistant-close:hover { background: var(--white); }
+
+.assistant-messages {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: .85rem;
+}
+
+.assistant-messages p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.assistant-messages .assistant-question {
+  align-self: flex-end;
+  padding: .45rem .7rem;
+  border-radius: .75rem;
+  background: #e9ede2;
+}
+
+.assistant-form {
+  display: flex;
+  gap: .45rem;
+  padding: .75rem;
+  border-top: 1px solid var(--stroke);
+}
+
+.assistant-form input { flex: 1; }
