@@ -39,17 +39,17 @@ const requiresAdmin: CanActivateFn = async (_route, state) => {
 class NotFoundPage {}
 
 const routes: Routes = [
-  { path: '', component: CatalogPage, title: 'Zoum Zoum Zen – Boutique' },
-  { path: 'produits/:id', component: ProductPage, title: 'Zoum Zoum Zen – Produit' },
-  { path: 'connexion', component: AccountPage, title: 'Connexion – Zoum Zoum Zen', data: { kind: 'login' } },
-  { path: 'inscription', component: AccountPage, title: 'Inscription – Zoum Zoum Zen', data: { kind: 'register' } },
-  { path: 'panier', component: CartPage, title: 'Panier – Zoum Zoum Zen' },
-  { path: 'commandes', component: OrdersPage, title: 'Vos commandes – Zoum Zoum Zen', canActivate: [requiresLogin] },
+  { path: '', component: CatalogPage, title: 'Zoom Zoom ZEN – Boutique' },
+  { path: 'produits/:id', component: ProductPage, title: 'Zoom Zoom ZEN – Produit' },
+  { path: 'connexion', component: AccountPage, title: 'Connexion – Zoom Zoom ZEN', data: { kind: 'login' } },
+  { path: 'inscription', component: AccountPage, title: 'Inscription – Zoom Zoom ZEN', data: { kind: 'register' } },
+  { path: 'panier', component: CartPage, title: 'Panier – Zoom Zoom ZEN' },
+  { path: 'commandes', component: OrdersPage, title: 'Vos commandes – Zoom Zoom ZEN', canActivate: [requiresLogin] },
   { path: 'assistant', redirectTo: '', pathMatch: 'full' },
   { path: 'admin', pathMatch: 'full', redirectTo: 'admin/produits' },
   { path: 'admin/produits', component: AdminProductsPage, title: 'Produits – Administration', canActivate: [requiresAdmin] },
   { path: 'admin/commandes', component: AdminOrdersPage, title: 'Commandes – Administration', canActivate: [requiresAdmin] },
-  { path: '**', component: NotFoundPage, title: 'Page introuvable – Zoum Zoum Zen' },
+  { path: '**', component: NotFoundPage, title: 'Page introuvable – Zoom Zoom ZEN' },
 ];
 
 @Component({
@@ -59,7 +59,7 @@ const routes: Routes = [
     <a class="skip-link" href="#contenu">Accéder au contenu</a>
     <header class="site-header">
       <div class="header-inner">
-        <a routerLink="/" class="wordmark">Zoum Zoum <span>Zen</span></a>
+        <a routerLink="/" class="wordmark">Zoom Zoom <span>ZEN</span></a>
         <nav class="main-nav" aria-label="Navigation principale">
           <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Boutique</a>
           @if (session.user()) {
@@ -85,7 +85,7 @@ const routes: Routes = [
     <main id="contenu"><router-outlet /></main>
     <footer class="site-footer">
       <div class="footer-inner">
-        <a routerLink="/" class="wordmark">Zoum Zoum <span>Zen</span></a>
+        <a routerLink="/" class="wordmark">Zoom Zoom <span>ZEN</span></a>
       </div>
     </footer>
     <shop-assistant />

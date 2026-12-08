@@ -1,4 +1,4 @@
-# Zoum Zoum Zen
+# Zoom Zoom ZEN
 
 Boutique en ligne avec catalogue, panier, commandes, commentaires, espace d’administration et assistant de catalogue. L’interface Angular et l’API JavaScript sont réunies dans un monorepo npm.
 
