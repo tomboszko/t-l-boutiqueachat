@@ -1,0 +1,105 @@
+---
+- name: Créer les répertoires de déploiement sur le manager
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - /opt/boutique
+    - /opt/boutique/acme
+
+- name: Créer le répertoire des données SQLite
+  ansible.builtin.file:
+    path: "{{ boutique_data_dir }}"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0750"
+
+- name: Vérifier le réseau overlay partagé
+  ansible.builtin.command:
+    argv: [docker, network, ls, --filter, "name=^{{ boutique_network }}$", --format, "{% raw %}{{.Name}}{% endraw %}"]
+  register: boutique_network_list
+  changed_when: false
+
+- name: Créer le réseau overlay partagé
+  ansible.builtin.command:
+    argv: [docker, network, create, --driver, overlay, "{{ boutique_network }}"]
+  when: boutique_network not in boutique_network_list.stdout_lines
+
+- name: Vérifier le pilote du réseau overlay partagé
+  ansible.builtin.command:
+    argv: [docker, network, inspect, "{{ boutique_network }}", --format, "{% raw %}{{.Driver}}:{{.Scope}}{% endraw %}"]
+  register: boutique_network_driver
+  changed_when: false
+  failed_when: boutique_network_driver.rc != 0 or boutique_network_driver.stdout != 'overlay:swarm'
+
+- name: Lire le nom du nœud courant
+  ansible.builtin.command:
+    argv: [docker, node, inspect, self, --format, "{% raw %}{{.Description.Hostname}}{% endraw %}"]
+  register: boutique_swarm_hostname
+  changed_when: false
+
+- name: Préparer le secret de bootstrap administrateur
+  when: boutique_admin_email | length > 0
+  no_log: true
+  block:
+    - name: Lire les noms des secrets Swarm
+      ansible.builtin.command:
+        argv: [docker, secret, ls, --format, "{% raw %}{{.Name}}{% endraw %}"]
+      register: boutique_swarm_secrets
+      changed_when: false
+
+    - name: Créer la version demandée du secret de bootstrap
+      ansible.builtin.command:
+        argv: [docker, secret, create, "{{ boutique_admin_secret }}", "-"]
+        stdin: "{{ boutique_admin_password }}"
+        stdin_add_newline: false
+      when: boutique_admin_secret not in boutique_swarm_secrets.stdout_lines
+
+- name: Préparer les manifestes des stacks
+  ansible.builtin.template:
+    src: "{{ item }}.yml.j2"
+    dest: "/opt/boutique/{{ item }}.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - infra
+    - boutique
+
+- name: Déployer Traefik puis la boutique
+  ansible.builtin.command:
+    argv:
+      - docker
+      - stack
+      - deploy
+      - --with-registry-auth
+      - --resolve-image
+      - "{{ boutique_resolve_image }}"
+      - --compose-file
+      - "/opt/boutique/{{ item }}.yml"
+      - "{{ item }}"
+  loop:
+    - infra
+    - boutique
+
+- name: Vérifier la santé de la boutique via Traefik
+  ansible.builtin.uri:
+    url: >-
+      {{ 'https://' ~ boutique_domain ~ ':' ~ boutique_https_port
+         if boutique_acme_email | length > 0
+         else 'http://127.0.0.1:' ~ boutique_http_port }}/api/health
+    headers:
+      Host: "{{ boutique_domain }}"
+    use_proxy: false
+    return_content: true
+    timeout: 5
+  register: boutique_health
+  until:
+    - boutique_health.status | default(0) == 200
+    - boutique_health.json.status | default('') == 'ok'
+  retries: 45
+  delay: 4

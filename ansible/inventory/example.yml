@@ -1,0 +1,26 @@
+---
+all:
+  children:
+    boutique:
+      hosts:
+        boutique-manager:
+          ansible_host: 192.0.2.10
+          ansible_user: deploy
+          ansible_port: 22
+          boutique_ssh_cidr: any
+          boutique_domain: boutique.example.test
+          boutique_image: ghcr.io/votre-organisation/boutique:1.0.0
+          boutique_http_port: 80
+          boutique_https_port: 443
+          # boutique_acme_email: admin@example.org
+          # boutique_registry: ghcr.io
+          # Pour un cluster, préciser le réseau privé commun à tous les nœuds.
+          # boutique_peer_cidr: 10.10.0.0/24
+          # boutique_advertise_address: 10.10.0.10
+        # boutique-worker:
+        #   ansible_host: 192.0.2.11
+        #   ansible_user: deploy
+        #   boutique_join_address: 10.10.0.10:2377
+        #   boutique_advertise_address: 10.10.0.11
+        #   boutique_peer_cidr: 10.10.0.0/24
+        #   boutique_deploy_stacks: false

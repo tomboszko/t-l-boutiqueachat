@@ -1,0 +1,48 @@
+version: "3.8"
+services:
+  boutique:
+    image: {{ boutique_image | to_json }}
+    environment:
+      PORT: "{{ boutique_backend_port }}"
+      DB_PATH: /data/shop.sqlite
+      COOKIE_SECURE: "{{ 'true' if boutique_acme_email | length > 0 else 'false' }}"
+{% if boutique_admin_email | length > 0 %}
+      ADMIN_EMAIL: {{ boutique_admin_email | to_json }}
+      ADMIN_PASSWORD_FILE: /run/secrets/boutique_admin
+    secrets:
+      - source: bootstrap
+        target: boutique_admin
+        uid: "1000"
+        gid: "1000"
+        mode: 0400
+{% endif %}
+    volumes:
+      - "{{ boutique_data_dir }}:/data"
+    networks:
+      - infra
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - "node.hostname == {{ boutique_swarm_hostname.stdout }}"
+      labels:
+        traefik.enable: "true"
+        traefik.swarm.network: {{ boutique_network | to_json }}
+        traefik.http.routers.boutique.rule: "Host(`{{ boutique_domain }}`)"
+        traefik.http.services.boutique.loadbalancer.server.port: "{{ boutique_backend_port }}"
+{% if boutique_acme_email | length > 0 %}
+        traefik.http.routers.boutique.entrypoints: websecure
+        traefik.http.routers.boutique.tls.certresolver: acme
+{% else %}
+        traefik.http.routers.boutique.entrypoints: web
+{% endif %}
+networks:
+  infra:
+    external: true
+    name: {{ boutique_network | to_json }}
+{% if boutique_admin_email | length > 0 %}
+secrets:
+  bootstrap:
+    external: true
+    name: {{ boutique_admin_secret | to_json }}
+{% endif %}

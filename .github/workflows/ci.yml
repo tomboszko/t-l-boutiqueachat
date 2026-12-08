@@ -1,0 +1,45 @@
+name: Intégration continue
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Installation
+        run: npm ci
+      - name: Compilation
+        run: npm run build
+      - name: Tests
+        run: npm test
+      - name: Construction de l’image Docker
+        run: docker build --tag boutique:ci .
+      - name: Vérification HTTP de l’image
+        shell: bash
+        run: |
+          docker run --detach --name boutique-ci --publish 127.0.0.1::3000 boutique:ci
+          endpoint="http://$(docker port boutique-ci 3000/tcp)"
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused \
+            --max-time 3 "$endpoint/api/health" |
+            node -e 'if (JSON.parse(require("node:fs").readFileSync(0, "utf8")).status !== "ok") process.exit(1)'
+          curl --fail --silent --show-error --max-time 3 "$endpoint/" --output /dev/null
+      - name: Journaux du conteneur
+        if: failure()
+        run: docker logs boutique-ci || true
+      - name: Nettoyage du conteneur
+        if: always()
+        run: docker rm --force boutique-ci || true

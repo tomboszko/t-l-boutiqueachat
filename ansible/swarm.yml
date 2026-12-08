@@ -1,0 +1,91 @@
+---
+- name: Lire l'état du Swarm local
+  ansible.builtin.command: >-
+    docker info --format {% raw %}'{{json .Swarm}}'{% endraw %}
+  register: boutique_swarm_initial
+  changed_when: false
+
+- name: Évaluer l'état du Swarm local
+  ansible.builtin.set_fact:
+    boutique_swarm: "{{ boutique_swarm_initial.stdout | from_json }}"
+
+- name: Attendre un Swarm inactif ou déjà opérationnel
+  ansible.builtin.assert:
+    that:
+      - boutique_swarm.LocalNodeState in ['inactive', 'active']
+    fail_msg: Le Swarm local est dans un état intermédiaire ou en erreur.
+
+- name: Vérifier la présence du jeton de rattachement
+  ansible.builtin.assert:
+    that: boutique_join_token | length > 0
+  no_log: true
+  when: boutique_swarm.LocalNodeState == 'inactive' and boutique_join_address | length > 0
+
+- name: Initialiser un nouveau Swarm
+  ansible.builtin.command:
+    argv: [docker, swarm, init, --advertise-addr, "{{ boutique_advertise_address }}"]
+  when: boutique_swarm.LocalNodeState == 'inactive' and boutique_join_address | length == 0
+  no_log: true
+
+- name: Rattacher le nœud au Swarm existant
+  ansible.builtin.command:
+    argv:
+      - docker
+      - swarm
+      - join
+      - --advertise-addr
+      - "{{ boutique_advertise_address }}"
+      - --token
+      - "{{ boutique_join_token }}"
+      - "{{ boutique_join_address }}"
+  when: boutique_swarm.LocalNodeState == 'inactive' and boutique_join_address | length > 0
+  no_log: true
+
+- name: Lire le rôle et vérifier le rattachement
+  ansible.builtin.command: >-
+    docker info --format {% raw %}'{{json .Swarm}}'{% endraw %}
+  register: boutique_swarm_active
+  changed_when: false
+
+- name: Vérifier l'état et le rôle du nœud
+  vars:
+    boutique_current_swarm: "{{ boutique_swarm_active.stdout | from_json }}"
+  ansible.builtin.assert:
+    that:
+      - boutique_current_swarm.LocalNodeState == 'active'
+      - not (boutique_deploy_stacks | bool) or boutique_current_swarm.ControlAvailable
+    fail_msg: Le déploiement des stacks doit se faire depuis un manager actif.
+
+- name: Préparer une configuration Docker temporaire pour le registre
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: boutique-docker-
+  register: boutique_docker_config
+  when: boutique_registry | length > 0
+
+- name: Authentifier Docker et déployer selon le rôle du nœud
+  environment: "{{ {'DOCKER_CONFIG': boutique_docker_config.path} if boutique_registry | length > 0 else {} }}"
+  block:
+    - name: Se connecter au registre configuré
+      ansible.builtin.command:
+        argv: [docker, login, "{{ boutique_registry }}", --username, "{{ boutique_registry_user }}", --password-stdin]
+        stdin: "{{ boutique_registry_password }}"
+      no_log: true
+      changed_when: false
+      when: boutique_registry | length > 0
+
+    - name: Télécharger l'image configurée sur un worker
+      ansible.builtin.command: docker pull {{ boutique_image | quote }}
+      register: boutique_worker_pull
+      changed_when: "'Downloaded newer image' in boutique_worker_pull.stdout"
+      when: not (boutique_deploy_stacks | bool) and boutique_registry | length > 0 and boutique_image | length > 0
+
+    - name: Déployer l'infrastructure et la boutique
+      ansible.builtin.include_tasks: stacks.yml
+      when: boutique_deploy_stacks | bool
+  always:
+    - name: Effacer les identifiants Docker temporaires
+      ansible.builtin.file:
+        path: "{{ boutique_docker_config.path }}"
+        state: absent
+      when: boutique_docker_config.path is defined

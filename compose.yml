@@ -1,0 +1,16 @@
+services:
+  boutique:
+    build: .
+    image: boutique:local
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "${SHOP_PORT:-3000}:3000"
+    volumes:
+      - boutique-data:/data
+    restart: unless-stopped
+
+volumes:
+  boutique-data:

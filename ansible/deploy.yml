@@ -1,0 +1,226 @@
+---
+- name: Configurer les hôtes Docker Swarm de la boutique
+  hosts: boutique
+  become: true
+  serial: 1
+
+  vars:
+    boutique_ssh_port: "{{ ansible_port | default(22) }}"
+    boutique_ssh_cidr: any
+    boutique_peer_cidr: 127.0.0.1/32
+    boutique_advertise_address: "{{ ansible_facts.default_ipv4.address }}"
+    boutique_join_address: ""
+    boutique_join_token: "{{ lookup('ansible.builtin.env', 'SWARM_JOIN_TOKEN') }}"
+    boutique_deploy_stacks: "{{ boutique_join_address | length == 0 }}"
+    boutique_registry: ""
+    boutique_registry_user: "{{ lookup('ansible.builtin.env', 'REGISTRY_USER') }}"
+    boutique_registry_password: "{{ lookup('ansible.builtin.env', 'REGISTRY_PASSWORD') }}"
+    boutique_http_port: 80
+    boutique_https_port: 443
+    boutique_domain: boutique.example.test
+    boutique_acme_email: ""
+    boutique_network: infra
+    boutique_traefik_image: traefik:v3.6
+    boutique_socket_proxy_image: tecnativa/docker-socket-proxy:0.3.0
+    boutique_image: ""
+    boutique_resolve_image: always
+    boutique_backend_port: 3000
+    boutique_data_dir: /var/lib/boutique
+    boutique_admin_email: "{{ lookup('ansible.builtin.env', 'ADMIN_EMAIL') }}"
+    boutique_admin_password: "{{ lookup('ansible.builtin.env', 'ADMIN_PASSWORD') }}"
+    boutique_admin_secret: boutique-admin-v1
+
+  tasks:
+    - name: Vérifier les paramètres hôte et publication
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution in ['Debian', 'Ubuntu']
+          - boutique_ssh_port | int >= 1 and boutique_ssh_port | int <= 65535
+          - boutique_http_port | int >= 1 and boutique_http_port | int <= 65535
+          - boutique_https_port | int >= 1 and boutique_https_port | int <= 65535
+          - boutique_backend_port | int >= 1 and boutique_backend_port | int <= 65535
+          - boutique_http_port | int != boutique_ssh_port | int
+          - boutique_acme_email | length == 0 or boutique_http_port | int == 80
+          - boutique_acme_email | length == 0 or boutique_https_port | int != boutique_ssh_port | int
+          - boutique_acme_email | length == 0 or boutique_https_port | int != boutique_http_port | int
+          - boutique_resolve_image in ['always', 'changed', 'never']
+          - boutique_join_address | length == 0 or boutique_peer_cidr != '127.0.0.1/32'
+          - not (boutique_deploy_stacks | bool) or boutique_image | length > 0
+          - not (boutique_deploy_stacks | bool) or boutique_domain is match('^[a-zA-Z0-9][a-zA-Z0-9.-]+$')
+        fail_msg: Vérifier la distribution, les ports, le réseau Swarm, le domaine et l'image.
+
+    - name: Vérifier les paires de paramètres confidentiels
+      ansible.builtin.assert:
+        that:
+          - boutique_registry | length == 0 or (boutique_registry_user | length > 0 and boutique_registry_password | length > 0)
+          - not (boutique_deploy_stacks | bool) or ((boutique_admin_email | length > 0) == (boutique_admin_password | length > 0))
+      no_log: true
+
+    - name: Installer les prérequis système et UFW
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - iproute2
+          - python3-debian
+          - openssh-server
+          - ufw
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Configurer le réseau du pare-feu
+      block:
+        - name: Autoriser SSH avant l'activation d'UFW
+          ansible.builtin.command:
+            argv:
+              - ufw
+              - allow
+              - from
+              - "{{ boutique_ssh_cidr }}"
+              - to
+              - any
+              - port
+              - "{{ boutique_ssh_port | string }}"
+              - proto
+              - tcp
+          environment:
+            LC_ALL: C
+          register: boutique_ssh_rule
+          changed_when: "'Skipping' not in boutique_ssh_rule.stdout"
+
+        - name: Autoriser le trafic Swarm depuis le réseau des nœuds
+          ansible.builtin.command:
+            argv:
+              - ufw
+              - allow
+              - from
+              - "{{ boutique_peer_cidr }}"
+              - to
+              - any
+              - port
+              - "{{ item.port }}"
+              - proto
+              - "{{ item.proto }}"
+          loop:
+            - { port: "2377", proto: tcp }
+            - { port: "7946", proto: tcp }
+            - { port: "7946", proto: udp }
+            - { port: "4789", proto: udp }
+          environment:
+            LC_ALL: C
+          register: boutique_swarm_rule
+          changed_when: "'Skipping' not in boutique_swarm_rule.stdout"
+
+        - name: Autoriser les ports publics de Traefik
+          ansible.builtin.command:
+            argv: [ufw, allow, "{{ item }}/tcp"]
+          loop: "{{ [boutique_http_port] + ([boutique_https_port] if boutique_acme_email | length > 0 else []) }}"
+          environment:
+            LC_ALL: C
+          register: boutique_public_rule
+          changed_when: "'Skipping' not in boutique_public_rule.stdout"
+          when: boutique_deploy_stacks | bool
+
+        - name: Appliquer une politique entrante restrictive
+          ansible.builtin.lineinfile:
+            path: /etc/default/ufw
+            regexp: '^DEFAULT_INPUT_POLICY='
+            line: 'DEFAULT_INPUT_POLICY="DROP"'
+          notify: Recharger UFW
+
+        - name: Lire l'état du pare-feu
+          ansible.builtin.command: ufw status
+          environment:
+            LC_ALL: C
+          register: boutique_ufw_status
+          changed_when: false
+
+        - name: Activer le pare-feu
+          ansible.builtin.command: ufw --force enable
+          when: "'Status: active' not in boutique_ufw_status.stdout"
+
+    - name: Appliquer les paramètres de sécurité SSH
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-boutique.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+        content: |
+          PermitEmptyPasswords no
+          X11Forwarding no
+          MaxAuthTries 4
+      notify: Vérifier et recharger SSH
+
+    - name: Appliquer la configuration de sécurité avant le déploiement
+      ansible.builtin.meta: flush_handlers
+
+    - name: Vérifier qu'une nouvelle session reste possible
+      ansible.builtin.meta: reset_connection
+
+    - name: Tester SSH après activation du pare-feu
+      ansible.builtin.wait_for_connection:
+        timeout: 45
+
+    - name: Identifier l'architecture APT
+      ansible.builtin.command: dpkg --print-architecture
+      register: boutique_dpkg_architecture
+      changed_when: false
+      check_mode: false
+
+    - name: Préparer le dossier des clés APT
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Installer la clé du dépôt Docker
+      ansible.builtin.get_url:
+        url: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/gpg"
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Ajouter le dépôt Docker signé
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: [deb]
+        uris: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}"
+        suites: ["{{ ansible_facts.distribution_release }}"]
+        components: [stable]
+        architectures: ["{{ boutique_dpkg_architecture.stdout }}"]
+        signed_by: /etc/apt/keyrings/docker.asc
+
+    - name: Installer Docker Engine
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+        update_cache: true
+
+    - name: Démarrer Docker et l'activer au boot
+      ansible.builtin.service:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Configurer le Swarm et ses stacks
+      ansible.builtin.include_tasks: swarm.yml
+      when: not ansible_check_mode
+
+  handlers:
+    - name: Recharger UFW
+      ansible.builtin.command: ufw --force reload
+      changed_when: true
+
+    - name: Vérifier la configuration SSH
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+      listen: Vérifier et recharger SSH
+
+    - name: Recharger SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
+      listen: Vérifier et recharger SSH
