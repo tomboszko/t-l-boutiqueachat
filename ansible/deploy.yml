@@ -4,32 +4,6 @@
   become: true
   serial: 1
 
-  vars:
-    boutique_ssh_port: "{{ ansible_port | default(22) }}"
-    boutique_ssh_cidr: any
-    boutique_peer_cidr: 127.0.0.1/32
-    boutique_advertise_address: "{{ ansible_facts.default_ipv4.address }}"
-    boutique_join_address: ""
-    boutique_join_token: "{{ lookup('ansible.builtin.env', 'SWARM_JOIN_TOKEN') }}"
-    boutique_deploy_stacks: "{{ boutique_join_address | length == 0 }}"
-    boutique_registry: ""
-    boutique_registry_user: "{{ lookup('ansible.builtin.env', 'REGISTRY_USER') }}"
-    boutique_registry_password: "{{ lookup('ansible.builtin.env', 'REGISTRY_PASSWORD') }}"
-    boutique_http_port: 80
-    boutique_https_port: 443
-    boutique_domain: boutique.example.test
-    boutique_acme_email: ""
-    boutique_network: infra
-    boutique_traefik_image: traefik:v3.6
-    boutique_socket_proxy_image: tecnativa/docker-socket-proxy:0.3.0
-    boutique_image: ""
-    boutique_resolve_image: always
-    boutique_backend_port: 3000
-    boutique_data_dir: /var/lib/boutique
-    boutique_admin_email: "{{ lookup('ansible.builtin.env', 'ADMIN_EMAIL') }}"
-    boutique_admin_password: "{{ lookup('ansible.builtin.env', 'ADMIN_PASSWORD') }}"
-    boutique_admin_secret: boutique-admin-v1
-
   tasks:
     - name: Vérifier les paramètres hôte et publication
       ansible.builtin.assert:

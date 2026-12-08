@@ -18,7 +18,7 @@ import { Api, Cart, messageOf, Order, orderStatuses, price, Session } from './sh
         <form class="panel field-stack" #form="ngForm" (ngSubmit)="submit()">
           @if (kind === 'register') {
             <label for="name">Nom</label>
-            <input id="name" name="name" autocomplete="name" [(ngModel)]="values.name" maxlength="100" required>
+            <input id="name" name="name" autocomplete="name" [(ngModel)]="values.name" minlength="2" maxlength="100" required>
           }
           <label for="email">Adresse e-mail</label>
           <input id="email" type="email" name="email" autocomplete="email" [(ngModel)]="values.email" maxlength="254" email required>
@@ -56,7 +56,7 @@ export class AccountPage {
     try {
       await this.session.ready;
       await this.session.authenticate(this.kind, { ...this.values, name: this.values.name.trim(), email: this.values.email.trim() });
-      const target = this.returnUrl?.startsWith('/') && !this.returnUrl.startsWith('//') ? this.returnUrl : '/';
+      const target = this.returnUrl?.startsWith('/') && !this.returnUrl.startsWith('//') && !this.returnUrl.includes('\\') ? this.returnUrl : '/';
       await this.router.navigateByUrl(target);
     } catch (error) {
       this.error.set(messageOf(error));

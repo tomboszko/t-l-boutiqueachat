@@ -11,7 +11,7 @@ import { Api, Cart, messageOf, price, Product, ProductComment, Session } from '.
   template: `
     <section class="hero page-width" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">De beaux objets<br>pour les jours<br class="hero-break"> ordinaires.</h1>
+        <h1 id="hero-title">De beaux objets<br> pour les jours<br class="hero-break"> ordinaires.</h1>
         <p>Une sélection d’essentiels pour la maison et le bureau, choisis pour le plaisir de les utiliser chaque jour.</p>
         <a href="#catalogue" class="button">Découvrir la collection <span aria-hidden="true">↓</span></a>
       </div>
@@ -27,7 +27,7 @@ import { Api, Cart, messageOf, price, Product, ProductComment, Session } from '.
         </div>
         <form class="search-form" role="search" (ngSubmit)="load(query)">
           <label class="sr-only" for="catalog-search">Rechercher un produit par son nom</label>
-          <input #searchInput id="catalog-search" type="search" name="query" placeholder="Rechercher un produit" [(ngModel)]="query" (search)="load(searchInput.value)">
+          <input id="catalog-search" type="search" name="query" placeholder="Rechercher un produit" maxlength="120" [(ngModel)]="query">
           <button type="submit" class="button secondary">Rechercher</button>
         </form>
       </div>

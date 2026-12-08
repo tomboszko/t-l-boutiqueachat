@@ -33,9 +33,10 @@ jobs:
         run: |
           docker run --detach --name boutique-ci --publish 127.0.0.1::3000 boutique:ci
           endpoint="http://$(docker port boutique-ci 3000/tcp)"
-          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-connrefused \
-            --max-time 3 "$endpoint/api/health" |
-            node -e 'if (JSON.parse(require("node:fs").readFileSync(0, "utf8")).status !== "ok") process.exit(1)'
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors \
+            --max-time 3 --output "$RUNNER_TEMP/boutique-health.json" "$endpoint/api/health"
+          node -e 'if (JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).status !== "ok") process.exit(1)' \
+            "$RUNNER_TEMP/boutique-health.json"
           curl --fail --silent --show-error --max-time 3 "$endpoint/" --output /dev/null
       - name: Journaux du conteneur
         if: failure()

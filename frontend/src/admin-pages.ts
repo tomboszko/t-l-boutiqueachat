@@ -55,13 +55,13 @@ class AdminNav {}
             <label for="product-name">Nom</label>
             <input id="product-name" name="name" [(ngModel)]="values.name" maxlength="120" required>
             <label for="product-description">Description</label>
-            <textarea id="product-description" name="description" rows="4" [(ngModel)]="values.description" maxlength="2000" required></textarea>
+            <textarea id="product-description" name="description" rows="4" [(ngModel)]="values.description" maxlength="4000" required></textarea>
             <label for="product-price">Prix en euros</label>
-            <input id="product-price" type="number" step="0.01" min="0" name="price" [(ngModel)]="values.price" required>
+            <input id="product-price" type="number" step="0.01" min="0" max="1000000" name="price" [(ngModel)]="values.price" required>
             <label for="product-stock">Stock</label>
-            <input id="product-stock" type="number" step="1" min="0" name="stock" [(ngModel)]="values.stock" required>
+            <input id="product-stock" type="number" step="1" min="0" max="1000000" name="stock" [(ngModel)]="values.stock" required>
             <label for="product-image">Adresse de l’image <span class="muted">(facultative)</span></label>
-            <input id="product-image" name="imageUrl" [(ngModel)]="values.imageUrl" placeholder="/images/produit.webp">
+            <input id="product-image" name="imageUrl" maxlength="2048" [(ngModel)]="values.imageUrl" placeholder="/images/produit.webp">
             @if (formError()) { <p class="notice error" role="alert">{{ formError() }}</p> }
             <div class="button-row">
               <button class="button" type="submit" [disabled]="saving() || form.invalid">{{ editingId === undefined ? 'Créer le produit' : 'Enregistrer' }}</button>
