@@ -11,16 +11,17 @@ import { Api, Cart, messageOf, price, Product, ProductComment, Session } from '.
   template: `
     <section class="hero page-width" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">Un quotidien<br> plus doux.</h1>
-        <p>Des matières naturelles et des objets simples pour créer un intérieur où l’on aime prendre son temps.</p>
-        <a href="#catalogue" class="button">Découvrir la collection <span aria-hidden="true">↓</span></a>
+        <h1 id="hero-title">Seine-Saint-Denis Style !</h1>
+        <p><strong>ta baraque à base de popopopop</strong>
+          <span>Le chrome brille, la cassette tourne et le salon prend du volume. Six pièces fictives sorties d’un clip qu’on aurait aimé tourner.</span></p>
+        <a href="#catalogue" class="button">Voir la collection <span aria-hidden="true">↓</span></a>
       </div>
-      <img class="hero-image" src="/images/atelier.webp" alt="Vases en terre cuite et en céramique dans un atelier ensoleillé" fetchpriority="high">
+      <img class="hero-image" src="/images/benz-hero.webp" alt="Berline noire aux phares jaunes dans un parking en béton" fetchpriority="high">
     </section>
     <section class="collection page-width" id="catalogue" aria-labelledby="collection-title">
       <div class="collection-heading">
         <div>
-          <h2 id="collection-title">La collection</h2>
+          <h2 id="collection-title">La collection du 93</h2>
           @if (!loading() && !error()) {
             <p>{{ products().length }} {{ products().length === 1 ? 'objet' : 'objets' }}</p>
           }

@@ -2,13 +2,22 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const demoProducts = [
+const legacyDemoProducts = [
   ['Théière Terra', 'Théière en grès émaillé de 800 ml, avec filtre et poignée arrondie.', 4900, 12, '/images/theiere.webp'],
   ['Lampe Sève', 'Lampe de table avec pied en bois et abat-jour en lin naturel. Hauteur de 38 cm.', 8900, 7, '/images/lampe.webp'],
   ['Carnet Lino', 'Carnet A5 à couverture en lin et 144 pages lignées.', 1800, 24, '/images/carnet.webp'],
   ['Bougie Ambre', 'Bougie de 180 g à la cire végétale, avec des notes d’ambre et de bois de cèdre.', 2600, 15, '/images/bougie.webp'],
   ['Plateau Alicante', 'Plateau ovale en céramique, avec finition mate. Longueur de 28 cm.', 3900, 10, '/images/plateau.webp'],
   ['Plaid Sienne', 'Plaid en coton à franges, de couleur terre cuite. Dimensions de 130 × 170 cm.', 5900, 8, '/images/plaid.webp'],
+];
+
+const demoProducts = [
+  ['Benz Minuit', 'Berline noire des années 90, chrome et phares jaunes. Véhicule fictif pour la démonstration.', 1893000, 1, '/images/benz-minuit.webp'],
+  ['Dents en argent — Grillz 93', 'Grillz de collection couleur argent, présentés sur un socle noir. Accessoire de costume.', 9300, 8, '/images/grillz-93.webp'],
+  ['Beuh de plateau (factice)', 'Fleurs décoratives en tissu dans un bocal de cinéma. Accessoire sans cannabis, non comestible.', 2200, 16, '/images/beuh-factice.webp'],
+  ['Shit de vitrine (factice)', 'Bloc de résine décorative sous boîtier transparent. Accessoire sans cannabis, non comestible.', 1900, 13, '/images/shit-factice.webp'],
+  ['Bougeoir NTM', 'Chandelier noir à trois branches, imaginé en clin d’œil au rap français des années 90.', 4900, 9, '/images/bougeoir-ntm.webp'],
+  ['Boombox du bloc', 'Radio-cassette argent et noir, directement sortie d’un décor de clip des années 90.', 14900, 5, '/images/boombox.webp'],
 ];
 
 export function transaction(db, work) {
@@ -88,8 +97,18 @@ export function openDatabase(path, seed) {
 
     if (seed) {
       transaction(db, () => {
-        const marker = db.prepare("INSERT OR IGNORE INTO settings VALUES ('demo_catalogue')").run();
+        const marker = db.prepare("INSERT OR IGNORE INTO settings VALUES ('demo_catalogue_93')").run();
         if (!marker.changes) return;
+        const priorCatalogue = db.prepare("SELECT name FROM settings WHERE name = 'demo_catalogue'").get();
+        if (priorCatalogue) {
+          const retire = db.prepare(`
+            UPDATE products SET deleted_at = CURRENT_TIMESTAMP
+            WHERE deleted_at IS NULL AND name = ? AND description = ? AND price_cents = ? AND image_url = ?
+          `);
+          for (const [name, description, price, , image] of legacyDemoProducts) {
+            retire.run(name, description, price, image);
+          }
+        }
         const insert = db.prepare(`
           INSERT INTO products (name, description, price_cents, stock, image_url)
           VALUES (?, ?, ?, ?, ?)

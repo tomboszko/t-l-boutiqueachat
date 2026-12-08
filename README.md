@@ -15,7 +15,7 @@ npm start
 
 Les comptes créés par l’inscription sont des clients. Pour créer le premier administrateur au démarrage, fournir `ADMIN_EMAIL` avec `ADMIN_PASSWORD` ou `ADMIN_PASSWORD_FILE`. Garder ces valeurs hors du dépôt. Choisir `COOKIE_SECURE=true` lorsque le site est servi en HTTPS. L’adresse d’écoute, le port et le fichier de données sont configurables avec `HOST`, `PORT` et `DB_PATH`.
 
-Une base neuve reçoit un catalogue de démonstration. Fournir `SEED_CATALOGUE=false` pour commencer avec un catalogue vide.
+Le catalogue de démonstration est fictif et inspiré du rap français des années 90. Sur une installation existante, la mise à jour retire du catalogue les articles d’origine dont le nom, la description, le prix et l’image correspondent encore aux données de démonstration. Les nouveaux articles sont ajoutés une seule fois. Fournir `SEED_CATALOGUE=false` pour commencer avec un catalogue vide.
 
 ## Tests
 
