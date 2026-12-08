@@ -11,8 +11,8 @@ import { Api, Cart, messageOf, price, Product, ProductComment, Session } from '.
   template: `
     <section class="hero page-width" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <h1 id="hero-title">De beaux objets<br> pour les jours<br class="hero-break"> ordinaires.</h1>
-        <p>Une sélection d’essentiels pour la maison et le bureau, choisis pour le plaisir de les utiliser chaque jour.</p>
+        <h1 id="hero-title">Un quotidien<br> plus doux.</h1>
+        <p>Des matières naturelles et des objets simples pour créer un intérieur où l’on aime prendre son temps.</p>
         <a href="#catalogue" class="button">Découvrir la collection <span aria-hidden="true">↓</span></a>
       </div>
       <img class="hero-image" src="/images/atelier.webp" alt="Vases en terre cuite et en céramique dans un atelier ensoleillé" fetchpriority="high">

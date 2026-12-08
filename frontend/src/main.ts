@@ -38,17 +38,17 @@ const requiresAdmin: CanActivateFn = async (_route, state) => {
 class NotFoundPage {}
 
 const routes: Routes = [
-  { path: '', component: CatalogPage, title: 'Maison Calme – Boutique' },
-  { path: 'produits/:id', component: ProductPage, title: 'Maison Calme – Produit' },
-  { path: 'connexion', component: AccountPage, title: 'Connexion – Maison Calme', data: { kind: 'login' } },
-  { path: 'inscription', component: AccountPage, title: 'Inscription – Maison Calme', data: { kind: 'register' } },
-  { path: 'panier', component: CartPage, title: 'Panier – Maison Calme' },
-  { path: 'commandes', component: OrdersPage, title: 'Vos commandes – Maison Calme', canActivate: [requiresLogin] },
-  { path: 'assistant', component: AssistantPage, title: 'Assistant – Maison Calme' },
+  { path: '', component: CatalogPage, title: 'Zoum Zoum Zen – Boutique' },
+  { path: 'produits/:id', component: ProductPage, title: 'Zoum Zoum Zen – Produit' },
+  { path: 'connexion', component: AccountPage, title: 'Connexion – Zoum Zoum Zen', data: { kind: 'login' } },
+  { path: 'inscription', component: AccountPage, title: 'Inscription – Zoum Zoum Zen', data: { kind: 'register' } },
+  { path: 'panier', component: CartPage, title: 'Panier – Zoum Zoum Zen' },
+  { path: 'commandes', component: OrdersPage, title: 'Vos commandes – Zoum Zoum Zen', canActivate: [requiresLogin] },
+  { path: 'assistant', component: AssistantPage, title: 'Assistant – Zoum Zoum Zen' },
   { path: 'admin', pathMatch: 'full', redirectTo: 'admin/produits' },
   { path: 'admin/produits', component: AdminProductsPage, title: 'Produits – Administration', canActivate: [requiresAdmin] },
   { path: 'admin/commandes', component: AdminOrdersPage, title: 'Commandes – Administration', canActivate: [requiresAdmin] },
-  { path: '**', component: NotFoundPage, title: 'Page introuvable – Maison Calme' },
+  { path: '**', component: NotFoundPage, title: 'Page introuvable – Zoum Zoum Zen' },
 ];
 
 @Component({
@@ -58,7 +58,7 @@ const routes: Routes = [
     <a class="skip-link" href="#contenu">Accéder au contenu</a>
     <header class="site-header">
       <div class="header-inner">
-        <a routerLink="/" class="wordmark">Maison Calme<span>.</span></a>
+        <a routerLink="/" class="wordmark">Zoum Zoum <span>Zen</span></a>
         <nav class="main-nav" aria-label="Navigation principale">
           <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact:true}">Boutique</a>
           <a routerLink="/assistant" routerLinkActive="active" ariaCurrentWhenActive="page">Assistant</a>
@@ -85,7 +85,7 @@ const routes: Routes = [
     <main id="contenu"><router-outlet /></main>
     <footer class="site-footer">
       <div class="footer-inner">
-        <a routerLink="/" class="wordmark">Maison Calme<span>.</span></a>
+        <a routerLink="/" class="wordmark">Zoum Zoum <span>Zen</span></a>
         <a routerLink="/assistant">Une question sur nos produits ?</a>
       </div>
     </footer>
