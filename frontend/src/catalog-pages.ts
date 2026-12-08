@@ -42,14 +42,17 @@ import { Api, Cart, messageOf, price, Product, ProductComment, Session } from '.
       <div class="product-grid">
         @for (product of products(); track product.id) {
           <article class="product-card">
-            <a [routerLink]="['/produits', product.id]" class="product-photo" tabindex="-1" aria-hidden="true">
-              @if (product.imageUrl) { <img [src]="product.imageUrl" alt="" loading="lazy"> }
+            <a [routerLink]="['/produits', product.id]" class="collection-product">
+              <div class="product-photo">
+                @if (product.imageUrl) { <img [src]="product.imageUrl" alt="" loading="lazy"> }
+                @if (!product.stock) { <span class="product-sold-out">Épuisé</span> }
+              </div>
+              <div class="product-card-info">
+                <h3>{{ product.name }}</h3>
+                <span class="product-price">{{ price(product.priceCents) }}</span>
+              </div>
+              <p class="product-card-description">{{ product.description }}</p>
             </a>
-            <div class="product-card-info">
-              <h3><a [routerLink]="['/produits', product.id]">{{ product.name }}</a></h3>
-              <span class="product-price">{{ price(product.priceCents) }}</span>
-            </div>
-            @if (!product.stock) { <p class="stock out">Épuisé</p> }
           </article>
         }
       </div>
