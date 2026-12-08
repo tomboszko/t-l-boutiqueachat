@@ -14,6 +14,7 @@ npm start
 `npm start` compile Angular et sert l’interface sur http://localhost:3000 ainsi que l’API sous `/api`. Le point de santé est http://localhost:3000/api/health. Pour le rechargement Angular en développement, lancer le back-end via `npm run start --workspace backend` et le frontal via `npm run dev --workspace frontend`.
 
 Les comptes créés par l’inscription sont des clients. Pour créer le premier administrateur au démarrage, fournir `ADMIN_EMAIL` avec `ADMIN_PASSWORD` ou `ADMIN_PASSWORD_FILE`. Garder ces valeurs hors du dépôt. Choisir `COOKIE_SECURE=true` lorsque le site est servi en HTTPS. L’adresse d’écoute, le port et le fichier de données sont configurables avec `HOST`, `PORT` et `DB_PATH`.
+
 Une base neuve reçoit un catalogue de démonstration. Fournir `SEED_CATALOGUE=false` pour commencer avec un catalogue vide.
 
 ## Tests
@@ -22,7 +23,7 @@ Une base neuve reçoit un catalogue de démonstration. Fournir `SEED_CATALOGUE=f
 npm test
 ```
 
-Cette commande lance les tests du back-end, y compris les règles de commande et le parcours d’achat via l’API. GitHub Actions installe les dépendances, compile Angular, exécute les tests, construit l’image et vérifie par HTTP que le conteneur sert le point de santé et l’interface.
+Cette commande lance les tests du back-end, y compris les règles de commande et le parcours d’achat via l’API. GitHub Actions installe les dépendances, compile Angular, exécute les tests, construit l’image et vérifie par HTTP que le conteneur sert le point de santé et l’interface. [Exécution CI réussie](https://github.com/tomboszko/t-l-boutiqueachat/actions/runs/48030511735).
 
 ## Docker Compose
 
@@ -52,7 +53,7 @@ Le playbook conserve l’accès SSH, active UFW, installe Docker Engine et initi
 
 Le playbook attend une réponse `{"status":"ok"}` sur `/api/health` via Traefik. Il conserve la base SQLite sur le nœud du manager dans `boutique_data_dir`.
 
-Le workflow [Déploiement test](.github/workflows/deployment-test.yml) utilise un hôte Ubuntu 24.04 éphémère. Il construit l’image, prépare un accès SSH par clé, exécute le playbook, puis ouvre une nouvelle session SSH et vérifie la réponse JSON sur `/api/health` via Traefik au port 8088. Les exécutions sont consultables dans l’onglet Actions.
+Le workflow [Déploiement test](.github/workflows/deployment-test.yml) utilise un hôte Ubuntu 24.04 éphémère. Il construit l’image, prépare un accès SSH par clé, exécute le playbook, puis ouvre une nouvelle session SSH et vérifie la réponse JSON sur `/api/health` via Traefik au port 8088. Sur l’hôte de test, une nouvelle connexion SSH a réussi après activation d’UFW et Traefik a servi `{"status":"ok"}` sur `/api/health`. [Exécution de déploiement réussie](https://github.com/tomboszko/t-l-boutiqueachat/actions/runs/48030511629).
 
 ## Documentation
 
